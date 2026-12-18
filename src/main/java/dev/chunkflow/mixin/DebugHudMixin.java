@@ -2,6 +2,7 @@ package dev.chunkflow.mixin;
 
 import dev.chunkflow.ChunkFlowClient;
 import dev.chunkflow.ChunkFlowConfig;
+import dev.chunkflow.ChunkFlowStats;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.hud.DebugHud;
@@ -10,43 +11,43 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.StringJoiner;
 
 @Mixin(DebugHud.class)
 public abstract class DebugHudMixin {
     @Inject(method = "drawText", at = @At("HEAD"))
     private void chunkflow$addDebugInfo(DrawContext context, List<String> lines, boolean left, CallbackInfo ci) {
-        if (!left) {
-            return;
-        }
+        if (!left) return;
 
         String version = FabricLoader.getInstance()
                 .getModContainer(ChunkFlowClient.MOD_ID)
                 .map(container -> container.getMetadata().getVersion().getFriendlyString())
                 .orElse("unknown");
+        ChunkFlowStats.Snapshot stats = ChunkFlowStats.snapshot();
 
-        lines.add(0, "§cChunkFlow alpha." + version);
-        lines.add(1, "§7Working: §f" + getActiveFeatures());
+        lines.add(0, "§cChunkFlow alpha " + version);
+        lines.add(1, entityLine(stats));
+        lines.add(2, "§7Block entities: §f" + (ChunkFlowConfig.blockEntityDistanceCulling
+                ? stats.distantBlockEntities() + " culled/s" : "OFF")
+                + " §8| §7Particles: §f" + (ChunkFlowConfig.particleDistanceCulling
+                ? stats.distantParticles() + " skipped/s" : "OFF"));
+        lines.add(3, chunkLine(stats));
     }
 
-    private static String getActiveFeatures() {
-        List<String> active = new ArrayList<>();
-        if (ChunkFlowConfig.entityDistanceCulling) active.add("entity distance culling");
-        if (ChunkFlowConfig.entityOcclusionCulling) active.add("experimental entity occlusion");
-        if (ChunkFlowConfig.blockEntityDistanceCulling) active.add("block-entity culling");
-        if (ChunkFlowConfig.particleDistanceCulling) active.add("particle culling");
-        if (ChunkFlowConfig.adaptiveChunkUploads) active.add("adaptive chunk uploads");
+    private static String entityLine(ChunkFlowStats.Snapshot stats) {
+        String distance = ChunkFlowConfig.entityDistanceCulling
+                ? stats.distantEntities() + " distance-culled/s" : "distance OFF";
+        String occlusion = ChunkFlowConfig.entityOcclusionCulling
+                ? stats.occludedEntities() + " occlusion-culled/s" : "occlusion OFF";
+        return "§7Entities: §f" + distance + " §8| §f" + occlusion;
+    }
 
-        if (active.isEmpty()) {
-            return "idle (all ChunkFlow features are disabled)";
+    private static String chunkLine(ChunkFlowStats.Snapshot stats) {
+        if (!ChunkFlowConfig.adaptiveChunkUploads) {
+            return "§7Chunk uploads: §fadaptive pacing OFF";
         }
-
-        StringJoiner joiner = new StringJoiner(", ");
-        for (String feature : active) {
-            joiner.add(feature);
-        }
-        return joiner.toString();
+        return "§7Chunk meshes: §f" + stats.chunkUploads() + " uploaded/s"
+                + " §8| §f" + stats.pendingChunkUploads() + " waiting"
+                + (stats.lastUploadBudget() > 0 ? " §8| §f" + stats.lastUploadBudget() + "/frame cap" : "");
     }
 }
