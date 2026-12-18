@@ -19,6 +19,7 @@ public final class ChunkFlowSodiumConfig implements ConfigEntryPoint {
     private static final Identifier PARTICLE_DISTANCE = id("particle_distance_culling");
     private static final Identifier PARTICLE_RANGE = id("particle_max_distance");
     private static final Identifier ADAPTIVE_CHUNK_UPLOADS = id("adaptive_chunk_uploads");
+    private static final Identifier ADAPTIVE_CHUNK_COMPILATION = id("adaptive_chunk_compilation");
 
     private static final Runnable SAVE = ChunkFlowConfig::save;
 
@@ -64,10 +65,19 @@ public final class ChunkFlowSodiumConfig implements ConfigEntryPoint {
                                         .setDefaultValue(128)))
                         .addOptionGroup(builder.createOptionGroup()
                                 .setName(Text.literal("Chunk rendering"))
+                                .addOption(builder.createBooleanOption(ADAPTIVE_CHUNK_COMPILATION)
+                                        .setName(Text.literal("Adaptive chunk compilation"))
+                                        .setTooltip(Text.literal(
+                                                "Queues chunk mesh rebuild tasks and schedules nearby or important sections first, spreading task submissions across client ticks when the frame rate is under load. Singleplayer only. It does not change chunk loading, render distance, blocks, or world simulation."))
+                                        .setImpact(OptionImpact.MEDIUM)
+                                        .setStorageHandler(SAVE::run)
+                                        .setBinding(value -> ChunkFlowConfig.adaptiveChunkCompilation = value,
+                                                () -> ChunkFlowConfig.adaptiveChunkCompilation)
+                                        .setDefaultValue(true))
                                 .addOption(builder.createBooleanOption(ADAPTIVE_CHUNK_UPLOADS)
                                         .setName(Text.literal("Adaptive chunk upload pacing"))
                                         .setTooltip(Text.literal(
-                                                "Spreads compiled chunk mesh uploads across frames using a small FPS-based budget to reduce upload spikes. It can delay chunk visuals slightly, but never changes render distance, chunk loading, blocks, or world simulation."))
+                                                "Spreads compiled chunk mesh uploads across frames using an FPS-based budget to reduce upload spikes. It can delay chunk visuals slightly, but never changes render distance, chunk loading, blocks, or world simulation."))
                                         .setImpact(OptionImpact.MEDIUM)
                                         .setStorageHandler(SAVE::run)
                                         .setBinding(value -> ChunkFlowConfig.adaptiveChunkUploads = value,
