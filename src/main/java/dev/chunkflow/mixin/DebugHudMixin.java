@@ -31,13 +31,19 @@ public abstract class DebugHudMixin {
         lines.add(2, occlusionLine(stats));
         lines.add(3, "§7Block entities: §f" + (ChunkFlowConfig.blockEntityDistanceCulling ? stats.distantBlockEntities() + " culled/s" : "OFF")
                 + " §8| §7Particles: §f" + (ChunkFlowConfig.particleDistanceCulling ? stats.distantParticles() + " skipped/s" : "OFF"));
-        lines.add(4, compileLine(stats));
-        lines.add(5, uploadLine(stats));
+        lines.add(4, leafLine(stats));
+        lines.add(5, compileLine(stats));
+        lines.add(6, uploadLine(stats));
     }
 
     private static String occlusionLine(ChunkFlowStats.Snapshot stats) {
         if (!ChunkFlowConfig.entityOcclusionCulling) return "§7Entity occlusion: §fOFF";
         return "§7Entity occlusion: §f" + stats.occlusionTests() + " checks/s §8| §f" + stats.occludedEntities() + " hidden/s";
+    }
+
+    private static String leafLine(ChunkFlowStats.Snapshot stats) {
+        if (!ChunkFlowConfig.leafFaceCulling) return "§7Leaf face culling: §fOFF";
+        return "§7Leaf face culling: §aON §8| §f" + stats.leafFacesCulled() + " faces/s";
     }
 
     private static String compileLine(ChunkFlowStats.Snapshot stats) {
