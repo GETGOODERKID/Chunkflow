@@ -12,8 +12,8 @@ public final class ChunkFlowConfig {
  private static final Path PATH=FabricLoader.getInstance().getConfigDir().resolve("chunkflow.properties");
  private static final int CONFIG_VERSION=3;
 
- // Client-side render culling only. These options never alter world simulation.
- public static boolean entityOcclusionCulling=true,entityDistanceCulling=true,blockEntityDistanceCulling=true,particleDistanceCulling=true,leafFaceCulling=true;
+ // Client-side rendering optimizations; none alter world simulation.
+ public static boolean entityOcclusionCulling=true,entityDistanceCulling=true,blockEntityDistanceCulling=true,particleDistanceCulling=true,leafFaceCulling=true,adaptiveChunkUploads=true;
  public static int entityMaxDistance=128,blockEntityMaxDistance=48,particleMaxDistance=64;
 
  private ChunkFlowConfig(){}
@@ -32,9 +32,9 @@ public final class ChunkFlowConfig {
     particleDistanceCulling=Boolean.parseBoolean(p.getProperty("particleDistanceCulling","true"));
     particleMaxDistance=clamp(p.getProperty("particleMaxDistance"),64,16,128);
     leafFaceCulling=Boolean.parseBoolean(p.getProperty("leafFaceCulling","true"));
+    adaptiveChunkUploads=Boolean.parseBoolean(p.getProperty("adaptiveChunkUploads","true"));
 
-    // Alpha 0.1.4 temporarily disabled these during config migration.
-    // Restore the requested render-culling defaults once for existing configs.
+    // Restore the requested visual-culling defaults once for older alpha configs.
     if(storedVersion<CONFIG_VERSION){
      entityOcclusionCulling=true;
      entityDistanceCulling=true;
@@ -60,6 +60,7 @@ public final class ChunkFlowConfig {
   p.setProperty("particleDistanceCulling",Boolean.toString(particleDistanceCulling));
   p.setProperty("particleMaxDistance",Integer.toString(particleMaxDistance));
   p.setProperty("leafFaceCulling",Boolean.toString(leafFaceCulling));
+  p.setProperty("adaptiveChunkUploads",Boolean.toString(adaptiveChunkUploads));
   try{Files.createDirectories(PATH.getParent());try(Writer w=Files.newBufferedWriter(PATH)){p.store(w,"ChunkFlow client configuration");}}
   catch(IOException e){ChunkFlowClient.LOGGER.warn("Could not save ChunkFlow config",e);}
  }
