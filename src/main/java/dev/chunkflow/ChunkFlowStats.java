@@ -7,27 +7,17 @@ public final class ChunkFlowStats {
     private static final long WINDOW_NANOS = 1_000_000_000L;
     private static long windowStart = System.nanoTime();
 
-    private static long distantEntities;
-    private static long occlusionTests;
-    private static long occludedEntities;
-    private static long distantBlockEntities;
-    private static long distantParticles;
-    private static long uploadedChunkTasks;
-    private static int pendingChunkUploads;
-    private static int uploadBudget;
+    private static long distantEntities, occlusionTests, occludedEntities, distantBlockEntities, distantParticles;
+    private static long uploadedChunkTasks, scheduledChunkCompiles;
+    private static int pendingChunkUploads, uploadBudget, pendingChunkCompiles, compileBudget;
 
-    private ChunkFlowStats() {
-    }
+    private ChunkFlowStats() {}
 
     private static void rollWindow() {
         long now = System.nanoTime();
         if (now - windowStart >= WINDOW_NANOS) {
-            distantEntities = 0;
-            occlusionTests = 0;
-            occludedEntities = 0;
-            distantBlockEntities = 0;
-            distantParticles = 0;
-            uploadedChunkTasks = 0;
+            distantEntities = occlusionTests = occludedEntities = distantBlockEntities = distantParticles = 0;
+            uploadedChunkTasks = scheduledChunkCompiles = 0;
             windowStart = now;
         }
     }
@@ -38,26 +28,24 @@ public final class ChunkFlowStats {
     public static synchronized void blockEntityCulled() { rollWindow(); distantBlockEntities++; }
     public static synchronized void particleCulled() { rollWindow(); distantParticles++; }
 
-    public static synchronized void pendingChunkUploads(int pending) {
-        pendingChunkUploads = pending;
-    }
-
+    public static synchronized void pendingChunkUploads(int pending) { pendingChunkUploads = pending; }
     public static synchronized void chunkUploadBatch(int uploaded, int pending, int budget) {
-        rollWindow();
-        uploadedChunkTasks += uploaded;
-        pendingChunkUploads = pending;
-        uploadBudget = budget;
+        rollWindow(); uploadedChunkTasks += uploaded; pendingChunkUploads = pending; uploadBudget = budget;
     }
+    public static synchronized void chunkCompileBatch(int scheduled, int pending, int budget) {
+        rollWindow(); scheduledChunkCompiles += scheduled; pendingChunkCompiles = pending; compileBudget = budget;
+    }
+    public static synchronized void pendingChunkCompiles(int pending) { pendingChunkCompiles = pending; }
 
     public static synchronized Snapshot snapshot() {
         rollWindow();
-        return new Snapshot(distantEntities, occlusionTests, occludedEntities,
-                distantBlockEntities, distantParticles, uploadedChunkTasks,
-                pendingChunkUploads, uploadBudget);
+        return new Snapshot(distantEntities, occlusionTests, occludedEntities, distantBlockEntities,
+                distantParticles, uploadedChunkTasks, pendingChunkUploads, uploadBudget,
+                scheduledChunkCompiles, pendingChunkCompiles, compileBudget);
     }
 
     public record Snapshot(long distantEntities, long occlusionTests, long occludedEntities,
                            long distantBlockEntities, long distantParticles, long uploadedChunkTasks,
-                           int pendingChunkUploads, int uploadBudget) {
-    }
+                           int pendingChunkUploads, int uploadBudget, long scheduledChunkCompiles,
+                           int pendingChunkCompiles, int compileBudget) {}
 }
