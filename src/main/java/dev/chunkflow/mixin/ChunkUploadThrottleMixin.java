@@ -14,8 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.util.Queue;
 
 /**
- * Limits how many already-compiled chunk mesh upload tasks are run per frame.
- * It only paces render-thread uploads; it does not alter chunk loading or world data.
+ * Paces already-compiled chunk mesh uploads on the render thread.
  */
 @Mixin(ChunkBuilder.class)
 public abstract class ChunkUploadThrottleMixin {
@@ -29,16 +28,28 @@ public abstract class ChunkUploadThrottleMixin {
         ChunkFlowStats.pendingChunkUploads(pending);
         if (!ChunkFlowConfig.adaptiveChunkUploads || pending <= 1) return;
 
-        int budget = ChunkFlowUploadController.getUploadsPerFrame();
+        int maxUploads = ChunkFlowUploadController.getUploadsPerFrame();
+        long timeBudgetNanos = ChunkFlowUploadController.getUploadBudgetNanos();
+        long start = System.nanoTime();
         int uploaded = 0;
-        while (uploaded < budget) {
+
+        // Always make a little progress so a low-FPS spike cannot starve uploads.
+        int minimumUploads = Math.min(pending, 1);
+        while (uploaded < minimumUploads) {
             Runnable task = uploadQueue.poll();
             if (task == null) break;
             task.run();
             uploaded++;
         }
 
-        ChunkFlowStats.chunkUploadBatch(uploaded, uploadQueue.size(), budget);
+        while (uploaded < maxUploads && System.nanoTime() - start < timeBudgetNanos) {
+            Runnable task = uploadQueue.poll();
+            if (task == null) break;
+            task.run();
+            uploaded++;
+        }
+
+        ChunkFlowStats.chunkUploadBatch(uploaded, uploadQueue.size(), maxUploads);
         ci.cancel();
     }
 }
