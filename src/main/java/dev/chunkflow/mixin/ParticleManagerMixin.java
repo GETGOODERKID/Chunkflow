@@ -1,6 +1,7 @@
 package dev.chunkflow.mixin;
 
 import dev.chunkflow.ChunkFlowConfig;
+import dev.chunkflow.ChunkFlowStats;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleManager;
@@ -25,6 +26,7 @@ public abstract class ParticleManagerMixin {
         double dy = y - client.player.getY();
         double dz = z - client.player.getZ();
         if (dx * dx + dy * dy + dz * dz > max * max) {
+            ChunkFlowStats.particleCulled();
             cir.setReturnValue(null);
         }
     }
