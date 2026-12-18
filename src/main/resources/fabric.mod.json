@@ -12,6 +12,9 @@
   "entrypoints": {
     "client": [
       "dev.chunkflow.ChunkFlowClient"
+    ],
+    "sodium:config_api_user": [
+      "dev.chunkflow.ChunkFlowSodiumConfig"
     ]
   },
   "depends": {
