@@ -27,26 +27,28 @@ public abstract class DebugHudMixin {
         ChunkFlowStats.Snapshot stats = ChunkFlowStats.snapshot();
 
         lines.add(0, "§cChunkFlow alpha " + version);
-        lines.add(1, "§7Entity distance: §f" + (ChunkFlowConfig.entityDistanceCulling
-                ? stats.distantEntities() + " culled/s" : "OFF"));
+        lines.add(1, "§7Entity distance: §f" + (ChunkFlowConfig.entityDistanceCulling ? stats.distantEntities() + " culled/s" : "OFF"));
         lines.add(2, occlusionLine(stats));
-        lines.add(3, "§7Block entities: §f" + (ChunkFlowConfig.blockEntityDistanceCulling
-                ? stats.distantBlockEntities() + " culled/s" : "OFF")
-                + " §8| §7Particles: §f" + (ChunkFlowConfig.particleDistanceCulling
-                ? stats.distantParticles() + " skipped/s" : "OFF"));
-        lines.add(4, uploadLine(stats));
+        lines.add(3, "§7Block entities: §f" + (ChunkFlowConfig.blockEntityDistanceCulling ? stats.distantBlockEntities() + " culled/s" : "OFF")
+                + " §8| §7Particles: §f" + (ChunkFlowConfig.particleDistanceCulling ? stats.distantParticles() + " skipped/s" : "OFF"));
+        lines.add(4, compileLine(stats));
+        lines.add(5, uploadLine(stats));
     }
 
     private static String occlusionLine(ChunkFlowStats.Snapshot stats) {
         if (!ChunkFlowConfig.entityOcclusionCulling) return "§7Entity occlusion: §fOFF";
-        return "§7Entity occlusion: §f" + stats.occlusionTests() + " checks/s"
-                + " §8| §f" + stats.occludedEntities() + " hidden/s";
+        return "§7Entity occlusion: §f" + stats.occlusionTests() + " checks/s §8| §f" + stats.occludedEntities() + " hidden/s";
+    }
+
+    private static String compileLine(ChunkFlowStats.Snapshot stats) {
+        if (!ChunkFlowConfig.adaptiveChunkCompilation) return "§7Chunk compilation: §fOFF";
+        return "§7Chunk compile: §f" + stats.scheduledChunkCompiles() + "/s §8| §7Queued: §f"
+                + stats.pendingChunkCompiles() + " §8| §7Budget: §f" + stats.compileBudget() + "/tick";
     }
 
     private static String uploadLine(ChunkFlowStats.Snapshot stats) {
         if (!ChunkFlowConfig.adaptiveChunkUploads) return "§7Chunk upload pacing: §fOFF";
-        return "§7Chunk uploads: §f" + stats.uploadedChunkTasks() + "/s"
-                + " §8| §7Queued: §f" + stats.pendingChunkUploads()
-                + " §8| §7Budget: §f" + ChunkFlowUploadController.getUploadsPerFrame() + "/frame";
+        return "§7Chunk uploads: §f" + stats.uploadedChunkTasks() + "/s §8| §7Queued: §f"
+                + stats.pendingChunkUploads() + " §8| §7Budget: §f" + ChunkFlowUploadController.getUploadsPerFrame() + "/frame";
     }
 }
