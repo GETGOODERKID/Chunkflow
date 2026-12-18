@@ -23,5 +23,8 @@
   "suggests": {
     "sodium": "*",
     "modmenu": "*"
-  }
+  },
+  "mixins": [
+    "chunkflow.mixins.json"
+  ]
 }
