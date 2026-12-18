@@ -26,7 +26,7 @@ public abstract class ChunkUploadThrottleMixin {
     private void chunkflow$paceChunkUploads(CallbackInfo ci) {
         int pending = uploadQueue.size();
         ChunkFlowStats.pendingChunkUploads(pending);
-        if (!ChunkFlowConfig.adaptiveChunkUploads || pending <= 1) return;
+        if (!ChunkFlowConfig.adaptiveChunkUploads || pending <= 0) return;
 
         int maxUploads = ChunkFlowUploadController.getUploadsPerFrame();
         long timeBudgetNanos = ChunkFlowUploadController.getUploadBudgetNanos();
