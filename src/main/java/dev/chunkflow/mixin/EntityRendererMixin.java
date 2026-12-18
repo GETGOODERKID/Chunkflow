@@ -1,6 +1,7 @@
 package dev.chunkflow.mixin;
 
 import dev.chunkflow.ChunkFlowConfig;
+import dev.chunkflow.ChunkFlowStats;
 import dev.chunkflow.EntityOcclusionCulling;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Frustum;
@@ -24,11 +25,13 @@ public abstract class EntityRendererMixin {
             double dy = entity.getY() - client.player.getY();
             double dz = entity.getZ() - client.player.getZ();
             if (dx * dx + dy * dy + dz * dz > max * max) {
+                ChunkFlowStats.entityDistanceCulled();
                 cir.setReturnValue(false);
                 return;
             }
         }
         if (!EntityOcclusionCulling.shouldRender(entity)) {
+            ChunkFlowStats.entityOcclusionCulled();
             cir.setReturnValue(false);
         }
     }
