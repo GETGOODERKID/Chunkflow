@@ -5,7 +5,8 @@
   "client": [
     "EntityRendererMixin",
     "BlockEntityRendererMixin",
-    "ParticleManagerMixin"
+    "ParticleManagerMixin",
+    "ChunkUploadThrottleMixin"
   ],
   "injectors": {
     "defaultRequire": 1
