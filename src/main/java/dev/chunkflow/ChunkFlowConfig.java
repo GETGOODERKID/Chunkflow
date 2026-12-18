@@ -8,7 +8,7 @@ import java.nio.file.Path;
 import java.util.Properties;
 public final class ChunkFlowConfig {
  private static final Path PATH=FabricLoader.getInstance().getConfigDir().resolve("chunkflow.properties");
- public static boolean entityOcclusionCulling=true,entityDistanceCulling=true,blockEntityDistanceCulling=true,particleDistanceCulling=true,adaptiveChunkUploads=true;
+ public static boolean entityOcclusionCulling=false,entityDistanceCulling=true,blockEntityDistanceCulling=true,particleDistanceCulling=true,adaptiveChunkUploads=true;
  public static int entityMaxDistance=128,blockEntityMaxDistance=48,particleMaxDistance=64,occlusionCheckInterval=5;
  private ChunkFlowConfig(){}
  public static void load(){
@@ -16,7 +16,7 @@ public final class ChunkFlowConfig {
   if(Files.exists(PATH)){
    try(Reader r=Files.newBufferedReader(PATH)){
     p.load(r);
-    entityOcclusionCulling=Boolean.parseBoolean(p.getProperty("entityOcclusionCulling","true"));
+    entityOcclusionCulling=Boolean.parseBoolean(p.getProperty("entityOcclusionCulling","false"));
     entityDistanceCulling=Boolean.parseBoolean(p.getProperty("entityDistanceCulling","true"));
     entityMaxDistance=clamp(p.getProperty("entityMaxDistance"),128,64,192);
     blockEntityDistanceCulling=Boolean.parseBoolean(p.getProperty("blockEntityDistanceCulling","true"));
