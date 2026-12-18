@@ -27,18 +27,13 @@ public abstract class DebugHudMixin {
         ChunkFlowStats.Snapshot stats = ChunkFlowStats.snapshot();
 
         lines.add(0, "§cChunkFlow alpha " + version);
-        lines.add(1, entityLine(stats));
+        lines.add(1, "§7Entity distance: §f" + (ChunkFlowConfig.entityDistanceCulling
+                ? stats.distantEntities() + " culled/s" : "OFF"));
         lines.add(2, occlusionLine(stats));
         lines.add(3, "§7Block entities: §f" + (ChunkFlowConfig.blockEntityDistanceCulling
                 ? stats.distantBlockEntities() + " culled/s" : "OFF")
                 + " §8| §7Particles: §f" + (ChunkFlowConfig.particleDistanceCulling
                 ? stats.distantParticles() + " skipped/s" : "OFF"));
-        lines.add(4, chunkLine(stats));
-    }
-
-    private static String entityLine(ChunkFlowStats.Snapshot stats) {
-        return "§7Entity distance: §f" + (ChunkFlowConfig.entityDistanceCulling
-                ? stats.distantEntities() + " culled/s" : "OFF");
     }
 
     private static String occlusionLine(ChunkFlowStats.Snapshot stats) {
@@ -47,14 +42,5 @@ public abstract class DebugHudMixin {
         }
         return "§7Entity occlusion: §f" + stats.occlusionTests() + " checks/s"
                 + " §8| §f" + stats.occludedEntities() + " hidden/s";
-    }
-
-    private static String chunkLine(ChunkFlowStats.Snapshot stats) {
-        if (!ChunkFlowConfig.adaptiveChunkUploads) {
-            return "§7Chunk uploads: §fadaptive pacing OFF";
-        }
-        return "§7Chunk meshes: §f" + stats.chunkUploads() + " uploaded/s"
-                + " §8| §f" + stats.pendingChunkUploads() + " waiting"
-                + (stats.lastUploadBudget() > 0 ? " §8| §f" + stats.lastUploadBudget() + "/frame cap" : "");
     }
 }
