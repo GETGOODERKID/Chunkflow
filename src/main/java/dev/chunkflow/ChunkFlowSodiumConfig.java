@@ -95,7 +95,7 @@ public final class ChunkFlowSodiumConfig implements ConfigEntryPoint {
                                         .setStorageHandler(SAVE::run)
                                         .setBinding(value -> ChunkFlowConfig.adaptiveChunkUploads = value,
                                                 () -> ChunkFlowConfig.adaptiveChunkUploads)
-                                        .setDefaultValue(false)))
+                                        .setDefaultValue(true)))
                         .addOptionGroup(builder.createOptionGroup()
                                 .setName(Text.literal("Leaves"))
                                 .addOption(builder.createBooleanOption(LEAF_FACE_CULLING)
