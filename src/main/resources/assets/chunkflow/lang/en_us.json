@@ -1,4 +1,5 @@
 {
   "key.category.chunkflow.main": "ChunkFlow",
-  "key.chunkflow.toggle_reduced_particles": "Toggle Reduced Particles"
+  "key.chunkflow.toggle_reduced_particles": "Toggle Reduced Particles",
+  "key.chunkflow.toggle_performance_preset": "Toggle Performance Preset"
 }
