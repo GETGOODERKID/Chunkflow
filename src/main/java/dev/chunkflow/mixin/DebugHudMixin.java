@@ -55,7 +55,8 @@ public abstract class DebugHudMixin {
             return "§7Chunk compile scheduler: §eWAITING (singleplayer only)";
         }
         return "§7Compile: §aACTIVE §8| §7CF queue: §f" + ChunkFlowCompileQueue.size()
-                + " §8| §7Vanilla queue: §f" + stats.vanillaCompileQueue();
+                + " §8| §7Vanilla queue: §f" + stats.vanillaCompileQueue()
+                + " §8| §7Cap: §f" + ChunkFlowCompileController.getDynamicQueueCap();
     }
 
     private static String compileFlowLine(ChunkFlowStats.Snapshot stats) {
@@ -69,8 +70,9 @@ public abstract class DebugHudMixin {
         if (!ChunkFlowConfig.adaptiveChunkUploads) return "§7Chunk upload pacing: §fOFF";
         return "§7Compile dispatch: §f" + stats.scheduledChunkCompiles() + "/s"
                 + " §8| §7Budget: §f" + ChunkFlowCompileController.getBudgetPerTick() + "/tick"
-                + " §8| §7Frame: §f" + String.format(java.util.Locale.ROOT, "%.1f", stats.compileFrameMs()) + "ms"
+                + " §8| §7FPS-frame est.: §f" + String.format(java.util.Locale.ROOT, "%.1f", stats.compileFrameMs()) + "ms"
                 + " §8| §7Move: §f" + String.format(java.util.Locale.ROOT, "%.1f", ChunkFlowCompileController.getCameraSpeedBlocksPerSecond()) + "b/s"
+                + " §8| §7Schedule slice: §f" + (ChunkFlowCompileController.getSchedulingBudgetNanos() / 1000) + "µs"
                 + " §8| §7Uploads: §f" + stats.uploadedChunkTasks() + "/s"
                 + " §8| §7Pending: §f" + stats.pendingChunkUploads()
                 + " §8| §7Cap: §f" + ChunkFlowUploadController.getUploadsPerFrame() + "/frame";
