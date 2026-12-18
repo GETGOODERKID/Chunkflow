@@ -1,30 +1,61 @@
 package dev.chunkflow;
 
+import com.mojang.blaze3d.platform.InputUtil;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.option.KeyBinding;
+import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
+import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
  * Client entrypoint for ChunkFlow.
  *
- * Sodium is deliberately optional. ChunkFlow detects it at runtime and must
- * remain loadable when Sodium is absent.
+ * Sodium is deliberately optional. ChunkFlow detects it at runtime and stays
+ * loadable when Sodium is absent.
  */
 public final class ChunkFlowClient implements ClientModInitializer {
     public static final String MOD_ID = "chunkflow";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
     private static boolean sodiumLoaded;
+    private static KeyBinding particleToggleKey;
 
     @Override
     public void onInitializeClient() {
         sodiumLoaded = FabricLoader.getInstance().isModLoaded("sodium");
 
-        LOGGER.info("ChunkFlow initialized for Minecraft 1.21.11.");
-        LOGGER.info("Sodium detected: {}", sodiumLoaded);
-
         ChunkFlowConfig.load();
+        ParticleOptimizer.initialize();
+
+        KeyBinding.Category category = KeyBinding.Category.create(
+                Identifier.of(MOD_ID, "main")
+        );
+
+        particleToggleKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.chunkflow.toggle_reduced_particles",
+                InputUtil.Type.KEYSYM,
+                GLFW.GLFW_KEY_P,
+                category
+        ));
+
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            while (particleToggleKey.wasPressed()) {
+                boolean enabled = ParticleOptimizer.toggle(client);
+                if (client.player != null) {
+                    client.player.sendMessage(
+                            Text.literal("ChunkFlow: Reduced particles " + (enabled ? "ON" : "OFF")),
+                            true
+                    );
+                }
+            }
+        });
+
+        LOGGER.info("ChunkFlow initialized for Minecraft 1.21.11. Sodium detected: {}", sodiumLoaded);
     }
 
     public static boolean isSodiumLoaded() {
