@@ -12,9 +12,6 @@ public final class ChunkFlowStats {
     private static long occludedEntities;
     private static long distantBlockEntities;
     private static long distantParticles;
-    private static long chunkUploads;
-    private static int pendingChunkUploads;
-    private static int lastUploadBudget;
 
     private ChunkFlowStats() {
     }
@@ -27,7 +24,6 @@ public final class ChunkFlowStats {
             occludedEntities = 0;
             distantBlockEntities = 0;
             distantParticles = 0;
-            chunkUploads = 0;
             windowStart = now;
         }
     }
@@ -57,27 +53,13 @@ public final class ChunkFlowStats {
         distantParticles++;
     }
 
-    public static synchronized void chunkUploadBatch(int uploaded, int pending, int budget) {
-        rollWindow();
-        chunkUploads += uploaded;
-        pendingChunkUploads = pending;
-        lastUploadBudget = budget;
-    }
-
-    public static synchronized void pendingChunkUploads(int pending) {
-        pendingChunkUploads = pending;
-    }
-
     public static synchronized Snapshot snapshot() {
         rollWindow();
         return new Snapshot(distantEntities, occlusionTests, occludedEntities,
-                distantBlockEntities, distantParticles, chunkUploads,
-                pendingChunkUploads, lastUploadBudget);
+                distantBlockEntities, distantParticles);
     }
 
     public record Snapshot(long distantEntities, long occlusionTests, long occludedEntities,
-                           long distantBlockEntities, long distantParticles,
-                           long chunkUploads, int pendingChunkUploads,
-                           int lastUploadBudget) {
+                           long distantBlockEntities, long distantParticles) {
     }
 }
