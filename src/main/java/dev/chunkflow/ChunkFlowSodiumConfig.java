@@ -37,12 +37,11 @@ public final class ChunkFlowSodiumConfig implements ConfigEntryPoint {
                                 .addOption(builder.createBooleanOption(ENTITY_OCCLUSION)
                                         .setName(Text.literal("Entity occlusion culling"))
                                         .setTooltip(Text.literal(
-                                                "Hides entities only when solid blocks obstruct every sampled sight line. Render-only: AI, ticking, and despawn behavior remain unchanged. Experimental; raycasts add CPU work."))
-                                        .setImpact(OptionImpact.HIGH)
+                                                "Hides entities only when solid blocks obstruct every sampled sight line. Render-only: AI, ticking, and despawn behavior remain unchanged. Performance impact varies by scene and hardware; these checks can add CPU work, so keep this off if you're unsure."))
                                         .setStorageHandler(SAVE::run)
                                         .setBinding(value -> ChunkFlowConfig.entityOcclusionCulling = value,
                                                 () -> ChunkFlowConfig.entityOcclusionCulling)
-                                        .setDefaultValue(true))
+                                        .setDefaultValue(false))
                                 .addOption(builder.createBooleanOption(ENTITY_DISTANCE)
                                         .setName(Text.literal("Entity distance culling"))
                                         .setTooltip(Text.literal(
