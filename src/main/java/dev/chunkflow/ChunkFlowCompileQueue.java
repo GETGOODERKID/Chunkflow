@@ -24,6 +24,7 @@ public final class ChunkFlowCompileQueue {
                     .thenComparingLong(entry -> entry.sequence));
     private static final Map<Key, Entry> BY_SECTION = new HashMap<>();
     private static long sequence;
+    private static volatile ChunkBuilder lastBuilder;
 
     private ChunkFlowCompileQueue() {}
 
@@ -32,6 +33,7 @@ public final class ChunkFlowCompileQueue {
     }
 
     public static synchronized boolean enqueue(ChunkBuilder builder, ChunkBuilder.BuiltChunk.Task task) {
+        lastBuilder = builder;
         BlockPos origin = task.getOrigin();
         Key key = new Key(origin.asLong(), task.getClass());
         Entry previous = BY_SECTION.remove(key);
@@ -68,7 +70,8 @@ public final class ChunkFlowCompileQueue {
 
         int scheduled = 0;
         int attempts = 0;
-        int vanillaQueued = 0;
+        ChunkBuilder observedBuilder = lastBuilder;
+        int vanillaQueued = observedBuilder == null ? 0 : observedBuilder.getScheduledTaskCount();
         while (attempts < MAX_ATTEMPTS_PER_TICK && scheduled < ChunkFlowCompileController.getBudgetPerTick()) {
             Entry entry = poll();
             if (entry == null) break;
