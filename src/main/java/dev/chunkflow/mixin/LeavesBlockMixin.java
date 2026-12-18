@@ -1,6 +1,7 @@
 package dev.chunkflow.mixin;
 
 import dev.chunkflow.ChunkFlowConfig;
+import dev.chunkflow.ChunkFlowStats;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.LeavesBlock;
 import net.minecraft.util.math.Direction;
@@ -10,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Smart Leaves-style face culling: do not render a leaf face when another
+ * Smart Leaves-style face culling: do not render a leaf face when the same
  * leaf block directly occupies the neighboring block position.
  * This changes block mesh visibility only, never block or world behavior.
  */
@@ -25,7 +26,8 @@ public abstract class LeavesBlockMixin {
                                                Direction direction,
                                                CallbackInfoReturnable<Boolean> cir) {
         if (ChunkFlowConfig.leafFaceCulling
-                && neighborState.getBlock() instanceof LeavesBlock) {
+                && neighborState.getBlock() == state.getBlock()) {
+            ChunkFlowStats.leafFaceCulled();
             cir.setReturnValue(true);
         }
     }
