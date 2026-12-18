@@ -6,7 +6,8 @@
     "EntityRendererMixin",
     "BlockEntityRendererMixin",
     "ParticleManagerMixin",
-    "ChunkUploadThrottleMixin"
+    "ChunkUploadThrottleMixin",
+    "DebugHudMixin"
   ],
   "injectors": {
     "defaultRequire": 1
