@@ -3,6 +3,7 @@ package dev.chunkflow.mixin;
 import dev.chunkflow.ChunkFlowClient;
 import dev.chunkflow.ChunkFlowConfig;
 import dev.chunkflow.ChunkFlowStats;
+import dev.chunkflow.ChunkFlowUploadController;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.hud.DebugHud;
@@ -15,7 +16,6 @@ import java.util.List;
 
 @Mixin(DebugHud.class)
 public abstract class DebugHudMixin {
-    // DebugHud.drawText(..., true) is the left-hand F3 column.
     @Inject(method = "drawText(Lnet/minecraft/client/gui/DrawContext;Ljava/util/List;Z)V", at = @At("HEAD"))
     private void chunkflow$addDebugInfo(DrawContext context, List<String> lines, boolean left, CallbackInfo ci) {
         if (!left) return;
@@ -34,13 +34,19 @@ public abstract class DebugHudMixin {
                 ? stats.distantBlockEntities() + " culled/s" : "OFF")
                 + " §8| §7Particles: §f" + (ChunkFlowConfig.particleDistanceCulling
                 ? stats.distantParticles() + " skipped/s" : "OFF"));
+        lines.add(4, uploadLine(stats));
     }
 
     private static String occlusionLine(ChunkFlowStats.Snapshot stats) {
-        if (!ChunkFlowConfig.entityOcclusionCulling) {
-            return "§7Entity occlusion: §fOFF";
-        }
+        if (!ChunkFlowConfig.entityOcclusionCulling) return "§7Entity occlusion: §fOFF";
         return "§7Entity occlusion: §f" + stats.occlusionTests() + " checks/s"
                 + " §8| §f" + stats.occludedEntities() + " hidden/s";
+    }
+
+    private static String uploadLine(ChunkFlowStats.Snapshot stats) {
+        if (!ChunkFlowConfig.adaptiveChunkUploads) return "§7Chunk upload pacing: §fOFF";
+        return "§7Chunk uploads: §f" + stats.uploadedChunkTasks() + "/s"
+                + " §8| §7Queued: §f" + stats.pendingChunkUploads()
+                + " §8| §7Budget: §f" + ChunkFlowUploadController.getUploadsPerFrame() + "/frame";
     }
 }
