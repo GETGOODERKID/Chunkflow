@@ -12,6 +12,7 @@ base {
 
 loom {
     mixin {
+        useLegacyMixinAp = true
         defaultRefmapName = "chunkflow-refmap.json"
     }
 }
@@ -29,7 +30,7 @@ dependencies {
 }
 
 processResources {
-    inputs.property "version", project.version
+    inputs.property "version", project.mod_version
     filesMatching("fabric.mod.json") {
         expand "version": project.version
     }
