@@ -1,57 +1,32 @@
 # ChunkFlow
 
-**A lightweight client-side Fabric optimization mod for Minecraft 1.21.11.**
-
-ChunkFlow aims to reduce unnecessary rendering and client workload while keeping gameplay behavior configurable.
+Client-side Fabric performance mod for Minecraft 1.21.11.
 
 ## Compatibility
-
-- Minecraft Java Edition **1.21.11**
+- Minecraft Java 1.21.11
 - Fabric Loader and Fabric API
 - Java 21
-- Sodium is optional; it is detected without linking Sodium classes.
+- Sodium is optional; no Sodium classes are linked.
 - No C2ME integration or dependency.
 
-## Implemented
+## Settings
+Open **Options → Video Settings → ChunkFlow**.
 
-### Reversible performance preset — press O
+## Implemented renderer optimizations
+- **Entity occlusion culling:** caches three block-ray visibility samples per entity and skips entities fully hidden behind collision geometry. Checks are rate-limited and old cache entries are pruned.
+- **Block-entity distance cap:** applies a configurable maximum range to block-entity renderers that use Minecraft's default distance-check implementation. It never increases a renderer's vanilla range.
 
-The preset saves the current values, then changes:
-- Clouds: Off
-- Entity shadows: Off
-- Biome blend radius: 0
-- Particles: Minimal
+## Planned
+- Broader coverage for block-entity renderers with custom distance checks.
+- Leaf/foliage face culling with safe translucent-block handling.
+- Chunk rebuild scheduling and lighting profiling/optimizations.
+- Animation and sound workload options.
+- Optional Sodium renderer integration after compatibility testing.
 
-Press **O** again to restore the values captured when the preset was enabled.
-
-### Reduced particles — press P
-
-Changes the vanilla particle setting to Minimal and restores the previous value when toggled off.
-
-Both keys can be rebound in Options → Controls → Key Binds → ChunkFlow.
-
-## Planned advanced systems
-
-- Chunk rebuild scheduling and workload reduction
-- Cave / occluded geometry culling
-- Configurable leaf rendering and culling
-- Lighting update optimizations
-- Animation controls
-- Sound engine workload optimizations
-- Optional Sodium-specific renderer hooks
-
-These require dedicated renderer and engine integration. They are not represented as implemented until their code is present and tested. ChunkFlow will not silently alter world simulation or depend on C2ME.
+These features are not marked implemented until their hooks exist and are tested. ChunkFlow does not alter world simulation and does not require C2ME.
 
 ## Build
-
-Use JDK 21 and run:
-
-```sh
-gradle build
-```
-
-Output: `build/libs/`.
+Use JDK 21 and run `gradle build`. Output is in `build/libs/`.
 
 ## Status
-
-Early development. The reversible vanilla-settings optimizations are implemented; deeper renderer and engine optimizations remain in development.
+Early development. Renderer hooks are experimental and need in-game testing.
