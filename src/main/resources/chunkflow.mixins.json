@@ -5,9 +5,7 @@
   "client": [
     "EntityRendererMixin",
     "BlockEntityRendererMixin",
-    "VideoOptionsScreenMixin",
-    "ParticleManagerMixin",
-    "ScreenAccessor"
+    "ParticleManagerMixin"
   ],
   "injectors": {
     "defaultRequire": 1
