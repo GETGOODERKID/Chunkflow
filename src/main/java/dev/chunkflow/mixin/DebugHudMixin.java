@@ -15,7 +15,8 @@ import java.util.List;
 
 @Mixin(DebugHud.class)
 public abstract class DebugHudMixin {
-    @Inject(method = "drawText", at = @At("HEAD"))
+    // DebugHud.drawText(..., true) is the left-hand F3 column.
+    @Inject(method = "drawText(Lnet/minecraft/client/gui/DrawContext;Ljava/util/List;Z)V", at = @At("HEAD"))
     private void chunkflow$addDebugInfo(DrawContext context, List<String> lines, boolean left, CallbackInfo ci) {
         if (!left) return;
 
@@ -27,19 +28,25 @@ public abstract class DebugHudMixin {
 
         lines.add(0, "§cChunkFlow alpha " + version);
         lines.add(1, entityLine(stats));
-        lines.add(2, "§7Block entities: §f" + (ChunkFlowConfig.blockEntityDistanceCulling
+        lines.add(2, occlusionLine(stats));
+        lines.add(3, "§7Block entities: §f" + (ChunkFlowConfig.blockEntityDistanceCulling
                 ? stats.distantBlockEntities() + " culled/s" : "OFF")
                 + " §8| §7Particles: §f" + (ChunkFlowConfig.particleDistanceCulling
                 ? stats.distantParticles() + " skipped/s" : "OFF"));
-        lines.add(3, chunkLine(stats));
+        lines.add(4, chunkLine(stats));
     }
 
     private static String entityLine(ChunkFlowStats.Snapshot stats) {
-        String distance = ChunkFlowConfig.entityDistanceCulling
-                ? stats.distantEntities() + " distance-culled/s" : "distance OFF";
-        String occlusion = ChunkFlowConfig.entityOcclusionCulling
-                ? stats.occludedEntities() + " occlusion-culled/s" : "occlusion OFF";
-        return "§7Entities: §f" + distance + " §8| §f" + occlusion;
+        return "§7Entity distance: §f" + (ChunkFlowConfig.entityDistanceCulling
+                ? stats.distantEntities() + " culled/s" : "OFF");
+    }
+
+    private static String occlusionLine(ChunkFlowStats.Snapshot stats) {
+        if (!ChunkFlowConfig.entityOcclusionCulling) {
+            return "§7Entity occlusion: §fOFF";
+        }
+        return "§7Entity occlusion: §f" + stats.occlusionTests() + " checks/s"
+                + " §8| §f" + stats.occludedEntities() + " hidden/s";
     }
 
     private static String chunkLine(ChunkFlowStats.Snapshot stats) {
