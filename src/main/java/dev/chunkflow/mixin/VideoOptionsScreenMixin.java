@@ -1,4 +1,5 @@
 package dev.chunkflow.mixin;
+
 import dev.chunkflow.ChunkFlowScreen;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.Element;
@@ -13,14 +14,25 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
 @Mixin(VideoOptionsScreen.class)
 public abstract class VideoOptionsScreenMixin {
- @Shadow public int width;
- @Shadow public int height;
- @Shadow protected abstract <T extends Element & Drawable & Selectable> T addDrawableChild(T element);
- @Inject(method="init",at=@At("TAIL"))
- private void chunkflow$addButton(CallbackInfo ci){
-  Screen parent=(Screen)(Object)this;
-  addDrawableChild(ButtonWidget.builder(Text.literal("ChunkFlow"),b->MinecraftClient.getInstance().setScreen(new ChunkFlowScreen(parent))).dimensions(width/2-100,height-52,200,20).build());
- }
+    @Shadow public int width;
+    @Shadow public int height;
+
+    @Shadow
+    protected abstract <T extends Element & Drawable & Selectable> T addDrawableChild(T element);
+
+    @Inject(method = "init", at = @At("TAIL"))
+    private void chunkflow$addButton(CallbackInfo ci) {
+        Screen parent = (Screen) (Object) this;
+        int buttonWidth = Math.min(100, width - 10);
+        int buttonX = width - buttonWidth - 5;
+        int buttonY = height - 27;
+
+        addDrawableChild(ButtonWidget.builder(Text.literal("ChunkFlow"), button ->
+                MinecraftClient.getInstance().setScreen(new ChunkFlowScreen(parent)))
+                .dimensions(buttonX, buttonY, buttonWidth, 20)
+                .build());
+    }
 }
