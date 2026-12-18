@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "chunkflow",
+  "version": "${version}",
+  "name": "ChunkFlow",
+  "description": "A lightweight client-side optimization project focused on reducing unnecessary Minecraft rendering and workload.",
+  "authors": [
+    "GETGOODERKID"
+  ],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.chunkflow.ChunkFlowClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.0",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  },
+  "suggests": {
+    "sodium": "*",
+    "modmenu": "*"
+  }
+}
