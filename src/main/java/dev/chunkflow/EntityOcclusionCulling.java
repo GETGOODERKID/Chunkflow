@@ -49,9 +49,13 @@ public final class EntityOcclusionCulling {
                 (box.minZ + box.maxZ) * 0.5
         );
 
-        // Avoid spending raycasts on distant entities; the distance culler handles
-        // the configured outer range separately.
-        if (camera.squaredDistanceTo(target) > 4096.0) return true;
+        // Keep occlusion testing active throughout the configured entity range.
+        // The previous hard-coded 64-block cutoff meant entities between 64 and
+        // the entity render cap were never checked for walls/ceilings at all.
+        double occlusionRange = ChunkFlowConfig.entityDistanceCulling
+                ? ChunkFlowConfig.entityMaxDistance
+                : 128.0;
+        if (camera.squaredDistanceTo(target) > occlusionRange * occlusionRange) return true;
 
         long now = world.getTime();
         Entry cached = CACHE.get(entity.getUuid());
