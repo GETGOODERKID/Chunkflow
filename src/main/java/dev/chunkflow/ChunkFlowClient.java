@@ -15,7 +15,10 @@ public final class ChunkFlowClient implements ClientModInitializer {
     public void onInitializeClient() {
         sodiumLoaded = FabricLoader.getInstance().isModLoaded("sodium");
         ChunkFlowConfig.load();
-        ClientTickEvents.END_CLIENT_TICK.register(ChunkFlowCompileQueue::drain);
+        ClientTickEvents.START_CLIENT_TICK.register(client -> {
+            ChunkFlowCompileController.beginTick(client);
+            ChunkFlowCompileQueue.drain(client);
+        });
         LOGGER.info("ChunkFlow initialized. Sodium detected: {}", sodiumLoaded);
     }
 
