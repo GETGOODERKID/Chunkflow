@@ -20,7 +20,10 @@ public abstract class EntityRendererMixin {
         MinecraftClient client = MinecraftClient.getInstance();
         if (ChunkFlowConfig.entityDistanceCulling && client.player != null) {
             double max = ChunkFlowConfig.entityMaxDistance;
-            if (entity.getPos().squaredDistanceTo(client.player.getPos()) > max * max) {
+            double dx = entity.getX() - client.player.getX();
+            double dy = entity.getY() - client.player.getY();
+            double dz = entity.getZ() - client.player.getZ();
+            if (dx * dx + dy * dy + dz * dz > max * max) {
                 cir.setReturnValue(false);
                 return;
             }
