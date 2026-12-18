@@ -1,6 +1,7 @@
 package dev.chunkflow;
 
 import net.fabricmc.loader.api.FabricLoader;
+
 import java.io.IOException;
 import java.io.Reader;
 import java.io.Writer;
@@ -9,61 +10,78 @@ import java.nio.file.Path;
 import java.util.Properties;
 
 public final class ChunkFlowConfig {
- private static final Path PATH=FabricLoader.getInstance().getConfigDir().resolve("chunkflow.properties");
- private static final int CONFIG_VERSION=4;
+    private static final Path PATH = FabricLoader.getInstance().getConfigDir().resolve("chunkflow.properties");
+    private static final int CONFIG_VERSION = 5;
 
- // Client-side rendering optimizations; none alter world simulation.
- public static boolean entityOcclusionCulling=false,entityDistanceCulling=true,blockEntityDistanceCulling=true,particleDistanceCulling=true,leafFaceCulling=true,adaptiveChunkUploads=true,adaptiveChunkCompilation=true;
- public static int entityMaxDistance=128,blockEntityMaxDistance=48,particleMaxDistance=64;
+    public static boolean entityOcclusionCulling = false;
+    public static boolean entityDistanceCulling = true;
+    public static boolean blockEntityDistanceCulling = true;
+    public static boolean particleDistanceCulling = true;
+    public static boolean leafFaceCulling = true;
+    public static boolean adaptiveChunkUploads = true;
 
- private ChunkFlowConfig(){}
+    public static int entityMaxDistance = 128;
+    public static int blockEntityMaxDistance = 48;
+    public static int particleMaxDistance = 64;
 
- public static void load(){
-  Properties p=new Properties();
-  if(Files.exists(PATH)){
-   try(Reader r=Files.newBufferedReader(PATH)){
-    p.load(r);
-    int storedVersion=clamp(p.getProperty("configVersion"),0,0,CONFIG_VERSION);
-    entityOcclusionCulling=Boolean.parseBoolean(p.getProperty("entityOcclusionCulling","false"));
-    entityDistanceCulling=Boolean.parseBoolean(p.getProperty("entityDistanceCulling","true"));
-    entityMaxDistance=clamp(p.getProperty("entityMaxDistance"),128,64,192);
-    blockEntityDistanceCulling=Boolean.parseBoolean(p.getProperty("blockEntityDistanceCulling","true"));
-    blockEntityMaxDistance=clamp(p.getProperty("blockEntityMaxDistance"),48,16,128);
-    particleDistanceCulling=Boolean.parseBoolean(p.getProperty("particleDistanceCulling","true"));
-    particleMaxDistance=clamp(p.getProperty("particleMaxDistance"),64,16,128);
-    leafFaceCulling=Boolean.parseBoolean(p.getProperty("leafFaceCulling","true"));
-    adaptiveChunkUploads=Boolean.parseBoolean(p.getProperty("adaptiveChunkUploads","true"));
-    adaptiveChunkCompilation=Boolean.parseBoolean(p.getProperty("adaptiveChunkCompilation","true"));
+    private ChunkFlowConfig() {}
 
-    // Restore the requested visual-culling defaults once for older alpha configs.
-    if(storedVersion<CONFIG_VERSION){
-     entityOcclusionCulling=false;
-     entityDistanceCulling=true;
-     blockEntityDistanceCulling=true;
-     particleDistanceCulling=true;
-     leafFaceCulling=true;
-     save();
+    public static void load() {
+        Properties properties = new Properties();
+        if (!Files.exists(PATH)) {
+            save();
+            return;
+        }
+
+        try (Reader reader = Files.newBufferedReader(PATH)) {
+            properties.load(reader);
+            int storedVersion = clamp(properties.getProperty("configVersion"), 0, 0, CONFIG_VERSION);
+            entityOcclusionCulling = Boolean.parseBoolean(properties.getProperty("entityOcclusionCulling", "false"));
+            entityDistanceCulling = Boolean.parseBoolean(properties.getProperty("entityDistanceCulling", "true"));
+            entityMaxDistance = clamp(properties.getProperty("entityMaxDistance"), 128, 64, 192);
+            blockEntityDistanceCulling = Boolean.parseBoolean(properties.getProperty("blockEntityDistanceCulling", "true"));
+            blockEntityMaxDistance = clamp(properties.getProperty("blockEntityMaxDistance"), 48, 16, 128);
+            particleDistanceCulling = Boolean.parseBoolean(properties.getProperty("particleDistanceCulling", "true"));
+            particleMaxDistance = clamp(properties.getProperty("particleMaxDistance"), 64, 16, 128);
+            leafFaceCulling = Boolean.parseBoolean(properties.getProperty("leafFaceCulling", "true"));
+            adaptiveChunkUploads = Boolean.parseBoolean(properties.getProperty("adaptiveChunkUploads", "true"));
+
+            // Version 5 removes the experimental Bura-style compile scheduler setting.
+            // Preserve the remaining settings and rewrite the config without the obsolete key.
+            if (storedVersion < CONFIG_VERSION) save();
+        } catch (IOException exception) {
+            ChunkFlowClient.LOGGER.warn("Could not read ChunkFlow config", exception);
+        }
     }
-   }catch(IOException e){ChunkFlowClient.LOGGER.warn("Could not read ChunkFlow config",e);}
-  }else save();
- }
 
- private static int clamp(String v,int d,int min,int max){try{return Math.max(min,Math.min(max,Integer.parseInt(v)));}catch(RuntimeException e){return d;}}
+    private static int clamp(String value, int fallback, int min, int max) {
+        try {
+            return Math.max(min, Math.min(max, Integer.parseInt(value)));
+        } catch (RuntimeException exception) {
+            return fallback;
+        }
+    }
 
- public static void save(){
-  Properties p=new Properties();
-  p.setProperty("configVersion",Integer.toString(CONFIG_VERSION));
-  p.setProperty("entityOcclusionCulling",Boolean.toString(entityOcclusionCulling));
-  p.setProperty("entityDistanceCulling",Boolean.toString(entityDistanceCulling));
-  p.setProperty("entityMaxDistance",Integer.toString(entityMaxDistance));
-  p.setProperty("blockEntityDistanceCulling",Boolean.toString(blockEntityDistanceCulling));
-  p.setProperty("blockEntityMaxDistance",Integer.toString(blockEntityMaxDistance));
-  p.setProperty("particleDistanceCulling",Boolean.toString(particleDistanceCulling));
-  p.setProperty("particleMaxDistance",Integer.toString(particleMaxDistance));
-  p.setProperty("leafFaceCulling",Boolean.toString(leafFaceCulling));
-  p.setProperty("adaptiveChunkUploads",Boolean.toString(adaptiveChunkUploads));
-  p.setProperty("adaptiveChunkCompilation",Boolean.toString(adaptiveChunkCompilation));
-  try{Files.createDirectories(PATH.getParent());try(Writer w=Files.newBufferedWriter(PATH)){p.store(w,"ChunkFlow client configuration");}}
-  catch(IOException e){ChunkFlowClient.LOGGER.warn("Could not save ChunkFlow config",e);}
- }
+    public static void save() {
+        Properties properties = new Properties();
+        properties.setProperty("configVersion", Integer.toString(CONFIG_VERSION));
+        properties.setProperty("entityOcclusionCulling", Boolean.toString(entityOcclusionCulling));
+        properties.setProperty("entityDistanceCulling", Boolean.toString(entityDistanceCulling));
+        properties.setProperty("entityMaxDistance", Integer.toString(entityMaxDistance));
+        properties.setProperty("blockEntityDistanceCulling", Boolean.toString(blockEntityDistanceCulling));
+        properties.setProperty("blockEntityMaxDistance", Integer.toString(blockEntityMaxDistance));
+        properties.setProperty("particleDistanceCulling", Boolean.toString(particleDistanceCulling));
+        properties.setProperty("particleMaxDistance", Integer.toString(particleMaxDistance));
+        properties.setProperty("leafFaceCulling", Boolean.toString(leafFaceCulling));
+        properties.setProperty("adaptiveChunkUploads", Boolean.toString(adaptiveChunkUploads));
+
+        try {
+            Files.createDirectories(PATH.getParent());
+            try (Writer writer = Files.newBufferedWriter(PATH)) {
+                properties.store(writer, "ChunkFlow client configuration");
+            }
+        } catch (IOException exception) {
+            ChunkFlowClient.LOGGER.warn("Could not save ChunkFlow config", exception);
+        }
+    }
 }
