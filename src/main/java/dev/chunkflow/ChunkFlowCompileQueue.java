@@ -4,7 +4,6 @@ import dev.chunkflow.mixin.ChunkTaskAccessor;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.chunk.ChunkBuilder;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
 
 import java.util.Comparator;
 import java.util.HashMap;
@@ -12,11 +11,12 @@ import java.util.Map;
 import java.util.PriorityQueue;
 
 /**
- * Defers chunk render tasks briefly, then submits important and nearby sections first.
- * This schedules rendering work only; it never changes chunk loading or world state.
+ * Defers renderer task submission, then releases the nearest and prioritized
+ * sections under a frame-time-aware budget. World and chunk simulation are untouched.
  */
 public final class ChunkFlowCompileQueue {
     private static final int MAX_QUEUE_SIZE = 1536;
+    private static final int MAX_ATTEMPTS_PER_TICK = 64;
     private static final ThreadLocal<Boolean> REPLAYING = ThreadLocal.withInitial(() -> false);
     private static final PriorityQueue<Entry> QUEUE = new PriorityQueue<>(
             Comparator.<Entry>comparingInt(entry -> entry.task.isPrioritized() ? 0 : 1)
@@ -24,7 +24,6 @@ public final class ChunkFlowCompileQueue {
                     .thenComparingLong(entry -> entry.sequence));
     private static final Map<Key, Entry> BY_SECTION = new HashMap<>();
     private static long sequence;
-    private static int lastBudget;
 
     private ChunkFlowCompileQueue() {}
 
@@ -34,66 +33,83 @@ public final class ChunkFlowCompileQueue {
 
     public static synchronized boolean enqueue(ChunkBuilder builder, ChunkBuilder.BuiltChunk.Task task) {
         BlockPos origin = task.getOrigin();
-        long sectionKey = origin.asLong();
-        Key key = new Key(sectionKey, task.getClass());
+        Key key = new Key(origin.asLong(), task.getClass());
         Entry previous = BY_SECTION.remove(key);
         if (previous != null) {
             QUEUE.remove(previous);
             previous.cancelled = true;
             previous.task.cancel();
+            ChunkFlowStats.compileTaskReplaced();
         }
-        if (QUEUE.size() >= MAX_QUEUE_SIZE) return false;
+        if (QUEUE.size() >= MAX_QUEUE_SIZE) {
+            ChunkFlowStats.compileTaskRejected();
+            ChunkFlowStats.pendingChunkCompiles(QUEUE.size());
+            return false;
+        }
 
-        double distanceSq = distanceSquared(origin);
+        double distanceSq = ChunkFlowCompileController.distanceSquared(
+                origin.getX(), origin.getY(), origin.getZ());
         Entry entry = new Entry(builder, task, distanceSq, sequence++, key);
         QUEUE.add(entry);
         BY_SECTION.put(key, entry);
+        ChunkFlowStats.compileTaskEnqueued();
         ChunkFlowStats.pendingChunkCompiles(QUEUE.size());
         return true;
     }
 
     public static void drain(MinecraftClient client) {
-        if (!ChunkFlowConfig.adaptiveChunkCompilation) {
-            flush(client);
-            return;
-        }
-        if (!client.isInSingleplayer() || client.world == null) {
-            flush(client);
+        if (!ChunkFlowConfig.adaptiveChunkCompilation
+                || !ChunkFlowCompileController.isActive()
+                || !client.isInSingleplayer()
+                || client.world == null) {
+            flush();
             return;
         }
 
-        int fps = client.getCurrentFps();
-        int budget = fps <= 0 || fps < 30 ? 2 : fps < 45 ? 4 : fps < 60 ? 6 : fps < 90 ? 8 : 12;
-        long timeBudgetNs = fps <= 0 || fps < 30 ? 300_000L : fps < 45 ? 450_000L : 650_000L;
-        lastBudget = budget;
-        long start = System.nanoTime();
         int scheduled = 0;
         int attempts = 0;
-
-        while (scheduled < budget && attempts < budget * 3 && System.nanoTime() - start < timeBudgetNs) {
+        int vanillaQueued = 0;
+        while (attempts < MAX_ATTEMPTS_PER_TICK && scheduled < ChunkFlowCompileController.getBudgetPerTick()) {
             Entry entry = poll();
             if (entry == null) break;
             attempts++;
-            if (entry.cancelled || ((ChunkTaskAccessor) entry.task).chunkflow$getCancelled().get()) continue;
+
+            if (entry.cancelled || ((ChunkTaskAccessor) entry.task).chunkflow$getCancelled().get()) {
+                ChunkFlowStats.compileTaskCancelled();
+                continue;
+            }
+
+            int builderQueue = entry.builder.getScheduledTaskCount();
+            vanillaQueued = Math.max(vanillaQueued, builderQueue);
+            if (!ChunkFlowCompileController.canDispatch(builderQueue)) {
+                requeue(entry);
+                break;
+            }
+
             dispatch(entry);
+            ChunkFlowCompileController.onDispatched();
             scheduled++;
         }
 
-        synchronized (ChunkFlowCompileQueue.class) {
-            ChunkFlowStats.chunkCompileBatch(scheduled, QUEUE.size(), budget);
-        }
+        ChunkFlowStats.chunkCompileBatch(
+                scheduled, size(), ChunkFlowCompileController.getBudgetPerTick(),
+                vanillaQueued, ChunkFlowCompileController.getAverageFrameMs());
     }
 
-    private static void flush(MinecraftClient client) {
+    private static void flush() {
         int scheduled = 0;
         while (true) {
             Entry entry = poll();
             if (entry == null) break;
-            if (entry.cancelled || ((ChunkTaskAccessor) entry.task).chunkflow$getCancelled().get()) continue;
+            if (entry.cancelled || ((ChunkTaskAccessor) entry.task).chunkflow$getCancelled().get()) {
+                ChunkFlowStats.compileTaskCancelled();
+                continue;
+            }
             dispatch(entry);
             scheduled++;
         }
-        ChunkFlowStats.chunkCompileBatch(scheduled, 0, 0);
+        ChunkFlowStats.chunkCompileBatch(scheduled, 0, 0, 0,
+                ChunkFlowCompileController.getAverageFrameMs());
     }
 
     private static Entry poll() {
@@ -102,6 +118,7 @@ public final class ChunkFlowCompileQueue {
                 Entry entry = QUEUE.poll();
                 if (entry.cancelled) continue;
                 BY_SECTION.remove(entry.key, entry);
+                ChunkFlowStats.pendingChunkCompiles(QUEUE.size());
                 return entry;
             }
             ChunkFlowStats.pendingChunkCompiles(0);
@@ -109,10 +126,18 @@ public final class ChunkFlowCompileQueue {
         }
     }
 
+    private static synchronized void requeue(Entry entry) {
+        if (entry.cancelled) return;
+        QUEUE.add(entry);
+        BY_SECTION.put(entry.key, entry);
+        ChunkFlowStats.pendingChunkCompiles(QUEUE.size());
+    }
+
     private static void dispatch(Entry entry) {
         REPLAYING.set(true);
         try {
             entry.builder.send(entry.task);
+            ChunkFlowStats.compileTaskDispatched();
         } finally {
             REPLAYING.set(false);
         }
@@ -131,19 +156,6 @@ public final class ChunkFlowCompileQueue {
 
     public static synchronized int size() {
         return QUEUE.size();
-    }
-
-    public static int getLastBudget() {
-        return lastBudget;
-    }
-
-    private static double distanceSquared(BlockPos origin) {
-        MinecraftClient client = MinecraftClient.getInstance();
-        Vec3d camera = client.gameRenderer.getCamera().getCameraPos();
-        double dx = origin.getX() + 8.0 - camera.x;
-        double dy = origin.getY() + 8.0 - camera.y;
-        double dz = origin.getZ() + 8.0 - camera.z;
-        return dx * dx + dy * dy + dz * dz;
     }
 
     private record Key(long section, Class<?> taskType) {}
