@@ -35,7 +35,8 @@ public abstract class DebugHudMixin {
                 + " §8| §7Particles: §f" + (ChunkFlowConfig.particleDistanceCulling ? stats.distantParticles() + " skipped/s" : "OFF"));
         lines.add(4, leafLine(stats));
         lines.add(5, compileLine(stats));
-        lines.add(6, uploadLine(stats));
+        lines.add(6, compileFlowLine(stats));
+        lines.add(7, uploadLine(stats));
     }
 
     private static String occlusionLine(ChunkFlowStats.Snapshot stats) {
@@ -55,6 +56,13 @@ public abstract class DebugHudMixin {
         }
         return "§7Compile: §aACTIVE §8| §7CF queue: §f" + ChunkFlowCompileQueue.size()
                 + " §8| §7Vanilla queue: §f" + stats.vanillaCompileQueue();
+    }
+
+    private static String compileFlowLine(ChunkFlowStats.Snapshot stats) {
+        return "§7Compile flow: §f" + stats.compileTasksEnqueued() + " in/s"
+                + " §8| §f" + stats.compileTasksReplaced() + " replaced"
+                + " §8| §f" + stats.compileTasksRejected() + " rejected"
+                + " §8| §f" + stats.compileTasksCancelled() + " cancelled";
     }
 
     private static String uploadLine(ChunkFlowStats.Snapshot stats) {
