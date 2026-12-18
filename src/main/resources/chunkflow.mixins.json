@@ -6,9 +6,8 @@
     "EntityRendererMixin",
     "BlockEntityRendererMixin",
     "ParticleManagerMixin",
-    "ChunkUploadThrottleMixin",
     "DebugHudMixin",
-    "LeafFaceCullingMixin"
+    "LeavesBlockMixin"
   ],
   "injectors": {
     "defaultRequire": 1
