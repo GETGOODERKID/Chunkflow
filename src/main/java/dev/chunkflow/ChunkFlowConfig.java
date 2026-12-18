@@ -10,10 +10,10 @@ import java.util.Properties;
 
 public final class ChunkFlowConfig {
  private static final Path PATH=FabricLoader.getInstance().getConfigDir().resolve("chunkflow.properties");
- private static final int CONFIG_VERSION=3;
+ private static final int CONFIG_VERSION=4;
 
  // Client-side rendering optimizations; none alter world simulation.
- public static boolean entityOcclusionCulling=true,entityDistanceCulling=true,blockEntityDistanceCulling=true,particleDistanceCulling=true,leafFaceCulling=true,adaptiveChunkUploads=true,adaptiveChunkCompilation=true;
+ public static boolean entityOcclusionCulling=false,entityDistanceCulling=true,blockEntityDistanceCulling=true,particleDistanceCulling=true,leafFaceCulling=true,adaptiveChunkUploads=true,adaptiveChunkCompilation=true;
  public static int entityMaxDistance=128,blockEntityMaxDistance=48,particleMaxDistance=64;
 
  private ChunkFlowConfig(){}
@@ -24,7 +24,7 @@ public final class ChunkFlowConfig {
    try(Reader r=Files.newBufferedReader(PATH)){
     p.load(r);
     int storedVersion=clamp(p.getProperty("configVersion"),0,0,CONFIG_VERSION);
-    entityOcclusionCulling=Boolean.parseBoolean(p.getProperty("entityOcclusionCulling","true"));
+    entityOcclusionCulling=Boolean.parseBoolean(p.getProperty("entityOcclusionCulling","false"));
     entityDistanceCulling=Boolean.parseBoolean(p.getProperty("entityDistanceCulling","true"));
     entityMaxDistance=clamp(p.getProperty("entityMaxDistance"),128,64,192);
     blockEntityDistanceCulling=Boolean.parseBoolean(p.getProperty("blockEntityDistanceCulling","true"));
@@ -37,7 +37,7 @@ public final class ChunkFlowConfig {
 
     // Restore the requested visual-culling defaults once for older alpha configs.
     if(storedVersion<CONFIG_VERSION){
-     entityOcclusionCulling=true;
+     entityOcclusionCulling=false;
      entityDistanceCulling=true;
      blockEntityDistanceCulling=true;
      particleDistanceCulling=true;
