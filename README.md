@@ -23,14 +23,15 @@ Without Sodium, the core mod can load, but this Sodium-backed settings page is n
 - Entity distance culling: skips entity render calls beyond a configurable distance cap (64–192 blocks).
 - Particle distance culling: rejects particle creation beyond a configurable radius (16–128 blocks).
 - Block-entity distance cap: applies a configurable maximum range to block-entity renderers that use Minecraft's default distance-check implementation. It never increases a renderer's vanilla range.
+- Leaf face culling: suppresses faces between directly adjacent identical leaf blocks and reports the number of culled faces in F3.
+- Chunk compilation pacing: queues chunk render tasks, prioritizes nearby/prioritized sections, and dynamically adjusts per-tick dispatch limits using smoothed FPS, camera movement, and the vanilla compile backlog. It is limited to singleplayer and does not change render distance.
+- Chunk upload pacing: spreads queued mesh uploads across frames using a frame-time budget.
 
-## Not yet implemented
-- Complete leaf/foliage face culling. This needs renderer-aware handling of translucent leaves and must not blindly hide faces between different leaf states.
-- Chunk rebuild scheduling and chunk upload budgeting. These need careful integration with vanilla's chunk builder and optional Sodium internals; no fake worker-limit toggle is exposed.
-- Lighting-engine changes, animation controls, and sound culling. These can change world behavior or cause missed audio/visual updates if implemented as superficial global switches.
-- Deep Sodium renderer integration. The current Sodium integration is for the configuration UI only; rendering hooks remain standalone.
-
-The current culling hooks are experimental and need in-game profiling. Entity occlusion uses raycasts, so on scenes with many entities its own CPU cost may outweigh the saved rendering work. Disable it if profiling shows a regression. ChunkFlow does not change server-side simulation and does not require C2ME.
+## Experimental limitations
+- The compile scheduler and upload pacing need in-game profiling. F3 reports ChunkFlow's deferred queue, vanilla scheduled tasks, task flow, frame estimate, camera speed, and upload backlog so the behavior can be checked directly.
+- The FPS-derived frame-time estimate is a pacing signal, not a replacement for a frame profiler. Performance results depend on the scene and other renderer mods.
+- Entity occlusion uses raycasts, so on scenes with many entities its own CPU cost may outweigh the saved rendering work. Disable it if profiling shows a regression.
+- ChunkFlow does not change server-side simulation, does not automatically alter render distance, and does not require C2ME.
 
 ## Build
 Use JDK 21 and run `gradle clean build`. Output is in `build/libs/`.
