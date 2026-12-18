@@ -8,9 +8,6 @@ import net.minecraft.util.math.Vec3d;
  * It only paces renderer work; it never changes render distance or simulation.
  */
 public final class ChunkFlowCompileController {
-    private static final double NEAR_RADIUS_SQ = 48.0 * 48.0;
-    private static final int MAX_SCHEDULE_ATTEMPTS = 64;
-
     private static volatile double cameraX;
     private static volatile double cameraY;
     private static volatile double cameraZ;
@@ -33,7 +30,7 @@ public final class ChunkFlowCompileController {
         long now = System.nanoTime();
         int fps = client.getCurrentFps();
         if (fps > 0) {
-            double frameMs = 1000.0 / Math.max(1, fps);
+            double frameMs = 1000.0 / fps;
             averageFrameMs = averageFrameMs * 0.85 + frameMs * 0.15;
             if (frameMs >= 18.0) spikeTicks = 4;
             else if (spikeTicks > 0) spikeTicks--;
@@ -44,7 +41,6 @@ public final class ChunkFlowCompileController {
             cameraX = camera.x;
             cameraY = camera.y;
             cameraZ = camera.z;
-
             if (previousCamera != null && previousSampleNanos > 0L) {
                 double dx = camera.x - previousCamera.x;
                 double dy = camera.y - previousCamera.y;
@@ -87,21 +83,13 @@ public final class ChunkFlowCompileController {
         dispatchedThisTick = 0;
     }
 
-    public static boolean canDispatch(ChunkBuilderTaskView taskView) {
-        return active && dispatchedThisTick < budgetPerTick
-                && taskView.scheduledTasks() < dynamicQueueCap
-                && System.nanoTime() - tickStartNanos < schedulingBudgetNanos;
-    }
-
     public static boolean canDispatch(int vanillaScheduledTasks) {
         return active && dispatchedThisTick < budgetPerTick
                 && vanillaScheduledTasks < dynamicQueueCap
                 && System.nanoTime() - tickStartNanos < schedulingBudgetNanos;
     }
 
-    public static void onDispatched() {
-        dispatchedThisTick++;
-    }
+    public static void onDispatched() { dispatchedThisTick++; }
 
     public static double distanceSquared(double x, double y, double z) {
         double dx = x + 8.0 - cameraX;
@@ -118,9 +106,4 @@ public final class ChunkFlowCompileController {
     public static long getSchedulingBudgetNanos() { return schedulingBudgetNanos; }
     public static boolean isActive() { return active; }
     public static boolean isSpikeActive() { return spikeTicks > 0; }
-
-    /** Small interface keeps the scheduler controller independent of task types. */
-    public interface ChunkBuilderTaskView {
-        int scheduledTasks();
-    }
 }
