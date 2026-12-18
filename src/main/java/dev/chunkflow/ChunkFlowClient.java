@@ -13,10 +13,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Client entrypoint for ChunkFlow.
- *
- * Sodium is deliberately optional. ChunkFlow detects it at runtime and stays
- * loadable when Sodium is absent.
+ * Client entrypoint. Sodium remains optional; no Sodium classes are linked.
  */
 public final class ChunkFlowClient implements ClientModInitializer {
     public static final String MOD_ID = "chunkflow";
@@ -24,13 +21,14 @@ public final class ChunkFlowClient implements ClientModInitializer {
 
     private static boolean sodiumLoaded;
     private static KeyBinding particleToggleKey;
+    private static KeyBinding presetToggleKey;
 
     @Override
     public void onInitializeClient() {
         sodiumLoaded = FabricLoader.getInstance().isModLoaded("sodium");
-
         ChunkFlowConfig.load();
         ParticleOptimizer.initialize();
+        PerformancePreset.initialize();
 
         KeyBinding.Category category = KeyBinding.Category.create(
                 Identifier.of(MOD_ID, "main")
@@ -40,6 +38,13 @@ public final class ChunkFlowClient implements ClientModInitializer {
                 "key.chunkflow.toggle_reduced_particles",
                 InputUtil.Type.KEYSYM,
                 GLFW.GLFW_KEY_P,
+                category
+        ));
+
+        presetToggleKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.chunkflow.toggle_performance_preset",
+                InputUtil.Type.KEYSYM,
+                GLFW.GLFW_KEY_O,
                 category
         ));
 
@@ -53,9 +58,19 @@ public final class ChunkFlowClient implements ClientModInitializer {
                     );
                 }
             }
+
+            while (presetToggleKey.wasPressed()) {
+                boolean enabled = PerformancePreset.toggle(client);
+                if (client.player != null) {
+                    client.player.sendMessage(
+                            Text.literal("ChunkFlow: Performance preset " + (enabled ? "ON" : "OFF")),
+                            true
+                    );
+                }
+            }
         });
 
-        LOGGER.info("ChunkFlow initialized for Minecraft 1.21.11. Sodium detected: {}", sodiumLoaded);
+        LOGGER.info("ChunkFlow initialized. Sodium detected: {}", sodiumLoaded);
     }
 
     public static boolean isSodiumLoaded() {
