@@ -12,6 +12,9 @@ public final class ChunkFlowStats {
     private static long occludedEntities;
     private static long distantBlockEntities;
     private static long distantParticles;
+    private static long uploadedChunkTasks;
+    private static int pendingChunkUploads;
+    private static int uploadBudget;
 
     private ChunkFlowStats() {
     }
@@ -24,42 +27,37 @@ public final class ChunkFlowStats {
             occludedEntities = 0;
             distantBlockEntities = 0;
             distantParticles = 0;
+            uploadedChunkTasks = 0;
             windowStart = now;
         }
     }
 
-    public static synchronized void entityDistanceCulled() {
-        rollWindow();
-        distantEntities++;
+    public static synchronized void entityDistanceCulled() { rollWindow(); distantEntities++; }
+    public static synchronized void entityOcclusionTested() { rollWindow(); occlusionTests++; }
+    public static synchronized void entityOcclusionCulled() { rollWindow(); occludedEntities++; }
+    public static synchronized void blockEntityCulled() { rollWindow(); distantBlockEntities++; }
+    public static synchronized void particleCulled() { rollWindow(); distantParticles++; }
+
+    public static synchronized void pendingChunkUploads(int pending) {
+        pendingChunkUploads = pending;
     }
 
-    public static synchronized void entityOcclusionTested() {
+    public static synchronized void chunkUploadBatch(int uploaded, int pending, int budget) {
         rollWindow();
-        occlusionTests++;
-    }
-
-    public static synchronized void entityOcclusionCulled() {
-        rollWindow();
-        occludedEntities++;
-    }
-
-    public static synchronized void blockEntityCulled() {
-        rollWindow();
-        distantBlockEntities++;
-    }
-
-    public static synchronized void particleCulled() {
-        rollWindow();
-        distantParticles++;
+        uploadedChunkTasks += uploaded;
+        pendingChunkUploads = pending;
+        uploadBudget = budget;
     }
 
     public static synchronized Snapshot snapshot() {
         rollWindow();
         return new Snapshot(distantEntities, occlusionTests, occludedEntities,
-                distantBlockEntities, distantParticles);
+                distantBlockEntities, distantParticles, uploadedChunkTasks,
+                pendingChunkUploads, uploadBudget);
     }
 
     public record Snapshot(long distantEntities, long occlusionTests, long occludedEntities,
-                           long distantBlockEntities, long distantParticles) {
+                           long distantBlockEntities, long distantParticles, long uploadedChunkTasks,
+                           int pendingChunkUploads, int uploadBudget) {
     }
 }
