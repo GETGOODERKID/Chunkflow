@@ -8,9 +8,7 @@
     "ParticleManagerMixin",
     "DebugHudMixin",
     "LeavesBlockMixin",
-    "ChunkUploadThrottleMixin",
-    "ChunkCompileSchedulerMixin",
-    "ChunkTaskAccessor"
+    "ChunkUploadThrottleMixin"
   ],
   "injectors": {
     "defaultRequire": 1
