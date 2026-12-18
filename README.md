@@ -1,56 +1,57 @@
 # ChunkFlow
 
-**A lightweight Fabric optimization mod for Minecraft 1.21.11.**
+**A lightweight client-side Fabric optimization mod for Minecraft 1.21.11.**
 
-ChunkFlow is being developed to reduce unnecessary client workload while keeping gameplay behavior intact and features independently configurable.
+ChunkFlow aims to reduce unnecessary rendering and client workload while keeping gameplay behavior configurable.
 
 ## Compatibility
 
 - Minecraft Java Edition **1.21.11**
-- Fabric Loader
+- Fabric Loader and Fabric API
 - Java 21
-- Fabric API
-- Sodium is **optional** and detected at runtime.
-- C2ME is not integrated with or required by ChunkFlow.
+- Sodium is optional; it is detected without linking Sodium classes.
+- No C2ME integration or dependency.
 
 ## Implemented
 
-### Reduced Particles toggle
+### Reversible performance preset — press O
 
-Press **P** (rebindable in Options → Controls → Key Binds → ChunkFlow) to switch Minecraft's particle setting to **Minimal**. Press it again to restore the particle setting you had before enabling the feature.
+The preset saves the current values, then changes:
+- Clouds: Off
+- Entity shadows: Off
+- Biome blend radius: 0
+- Particles: Minimal
 
-This uses Minecraft's existing particle option and does not add a Sodium or C2ME dependency.
+Press **O** again to restore the values captured when the preset was enabled.
 
-## Planned systems
+### Reduced particles — press P
 
-- Chunk workload improvements
-- Cave and hidden-geometry culling
-- Configurable leaf culling
-- Lighting-work optimizations
+Changes the vanilla particle setting to Minimal and restores the previous value when toggled off.
+
+Both keys can be rebound in Options → Controls → Key Binds → ChunkFlow.
+
+## Planned advanced systems
+
+- Chunk rebuild scheduling and workload reduction
+- Cave / occluded geometry culling
+- Configurable leaf rendering and culling
+- Lighting update optimizations
 - Animation controls
-- Sound workload improvements
-- Renderer compatibility checks
+- Sound engine workload optimizations
+- Optional Sodium-specific renderer hooks
 
-These are development goals, not claims that they are already implemented. Each feature will be added and tested incrementally.
+These require dedicated renderer and engine integration. They are not represented as implemented until their code is present and tested. ChunkFlow will not silently alter world simulation or depend on C2ME.
 
 ## Build
 
-Install JDK 21 and Gradle, then run:
+Use JDK 21 and run:
 
 ```sh
 gradle build
 ```
 
-The distributable remapped JAR is created in `build/libs/`.
-
-## Dependencies
-
-Fabric Loader and Fabric API are required. Sodium is an optional detected mod. C2ME is neither required nor integrated.
+Output: `build/libs/`.
 
 ## Status
 
-Early development. The reduced-particles toggle is the first implemented feature; renderer and chunk systems are still in progress.
-
-## License
-
-MIT. See [LICENSE](LICENSE).
+Early development. The reversible vanilla-settings optimizations are implemented; deeper renderer and engine optimizations remain in development.
