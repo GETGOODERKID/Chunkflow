@@ -1,8 +1,6 @@
 package dev.chunkflow.mixin;
 
 import dev.chunkflow.ChunkFlowClient;
-import dev.chunkflow.ChunkFlowCompileController;
-import dev.chunkflow.ChunkFlowCompileQueue;
 import dev.chunkflow.ChunkFlowConfig;
 import dev.chunkflow.ChunkFlowStats;
 import dev.chunkflow.ChunkFlowUploadController;
@@ -15,6 +13,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.List;
+import java.util.Locale;
 
 @Mixin(DebugHud.class)
 public abstract class DebugHudMixin {
@@ -34,9 +33,7 @@ public abstract class DebugHudMixin {
         lines.add(3, "§7Block entities: §f" + (ChunkFlowConfig.blockEntityDistanceCulling ? stats.distantBlockEntities() + " culled/s" : "OFF")
                 + " §8| §7Particles: §f" + (ChunkFlowConfig.particleDistanceCulling ? stats.distantParticles() + " skipped/s" : "OFF"));
         lines.add(4, leafLine(stats));
-        lines.add(5, compileLine(stats));
-        lines.add(6, compileFlowLine(stats));
-        lines.add(7, uploadLine(stats));
+        lines.add(5, uploadLine(stats));
     }
 
     private static String occlusionLine(ChunkFlowStats.Snapshot stats) {
@@ -49,30 +46,10 @@ public abstract class DebugHudMixin {
         return "§7Leaf face culling: §aON §8| §f" + stats.leafFacesCulled() + " faces/s";
     }
 
-    private static String compileLine(ChunkFlowStats.Snapshot stats) {
-        if (!ChunkFlowConfig.adaptiveChunkCompilation) return "§7Chunk compile scheduler: §fOFF";
-        if (!ChunkFlowCompileController.isActive()) {
-            return "§7Chunk compile scheduler: §eWAITING (singleplayer only)";
-        }
-        return "§7Compile: §aACTIVE §8| §7CF queue: §f" + ChunkFlowCompileQueue.size()
-                + " §8| §7Vanilla queue: §f" + stats.vanillaCompileQueue()
-                + " §8| §7Cap: §f" + ChunkFlowCompileController.getDynamicQueueCap();
-    }
-
-    private static String compileFlowLine(ChunkFlowStats.Snapshot stats) {
-        return "§7Compile flow: §f" + stats.compileTasksEnqueued() + " in/s"
-                + " §8| §f" + stats.compileTasksReplaced() + " replaced"
-                + " §8| §f" + stats.compileTasksRejected() + " rejected"
-                + " §8| §f" + stats.compileTasksCancelled() + " cancelled";
-    }
-
     private static String uploadLine(ChunkFlowStats.Snapshot stats) {
         if (!ChunkFlowConfig.adaptiveChunkUploads) return "§7Chunk upload pacing: §fOFF";
-        return "§7Compile dispatch: §f" + stats.scheduledChunkCompiles() + "/s"
-                + " §8| §7Budget: §f" + ChunkFlowCompileController.getBudgetPerTick() + "/tick"
-                + " §8| §7FPS-frame est.: §f" + String.format(java.util.Locale.ROOT, "%.1f", stats.compileFrameMs()) + "ms"
-                + " §8| §7Move: §f" + String.format(java.util.Locale.ROOT, "%.1f", ChunkFlowCompileController.getCameraSpeedBlocksPerSecond()) + "b/s"
-                + " §8| §7Schedule slice: §f" + (ChunkFlowCompileController.getSchedulingBudgetNanos() / 1000) + "µs"
+        return "§7Chunk upload pacing: §aACTIVE"
+                + " §8| §7FPS-frame est.: §f" + String.format(Locale.ROOT, "%.1f", ChunkFlowUploadController.getAverageFrameMs()) + "ms"
                 + " §8| §7Uploads: §f" + stats.uploadedChunkTasks() + "/s"
                 + " §8| §7Pending: §f" + stats.pendingChunkUploads()
                 + " §8| §7Cap: §f" + ChunkFlowUploadController.getUploadsPerFrame() + "/frame";
