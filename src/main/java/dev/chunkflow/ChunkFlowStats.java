@@ -8,6 +8,7 @@ public final class ChunkFlowStats {
     private static long windowStart = System.nanoTime();
 
     private static long distantEntities, occlusionTests, occludedEntities, distantBlockEntities, distantParticles;
+    private static long leafFacesCulled;
     private static long uploadedChunkTasks, scheduledChunkCompiles;
     private static int pendingChunkUploads, uploadBudget, pendingChunkCompiles, compileBudget;
 
@@ -17,6 +18,7 @@ public final class ChunkFlowStats {
         long now = System.nanoTime();
         if (now - windowStart >= WINDOW_NANOS) {
             distantEntities = occlusionTests = occludedEntities = distantBlockEntities = distantParticles = 0;
+            leafFacesCulled = 0;
             uploadedChunkTasks = scheduledChunkCompiles = 0;
             windowStart = now;
         }
@@ -27,6 +29,7 @@ public final class ChunkFlowStats {
     public static synchronized void entityOcclusionCulled() { rollWindow(); occludedEntities++; }
     public static synchronized void blockEntityCulled() { rollWindow(); distantBlockEntities++; }
     public static synchronized void particleCulled() { rollWindow(); distantParticles++; }
+    public static synchronized void leafFaceCulled() { rollWindow(); leafFacesCulled++; }
 
     public static synchronized void pendingChunkUploads(int pending) { pendingChunkUploads = pending; }
     public static synchronized void chunkUploadBatch(int uploaded, int pending, int budget) {
@@ -40,12 +43,12 @@ public final class ChunkFlowStats {
     public static synchronized Snapshot snapshot() {
         rollWindow();
         return new Snapshot(distantEntities, occlusionTests, occludedEntities, distantBlockEntities,
-                distantParticles, uploadedChunkTasks, pendingChunkUploads, uploadBudget,
+                distantParticles, leafFacesCulled, uploadedChunkTasks, pendingChunkUploads, uploadBudget,
                 scheduledChunkCompiles, pendingChunkCompiles, compileBudget);
     }
 
     public record Snapshot(long distantEntities, long occlusionTests, long occludedEntities,
-                           long distantBlockEntities, long distantParticles, long uploadedChunkTasks,
-                           int pendingChunkUploads, int uploadBudget, long scheduledChunkCompiles,
-                           int pendingChunkCompiles, int compileBudget) {}
+                           long distantBlockEntities, long distantParticles, long leafFacesCulled,
+                           long uploadedChunkTasks, int pendingChunkUploads, int uploadBudget,
+                           long scheduledChunkCompiles, int pendingChunkCompiles, int compileBudget) {}
 }
