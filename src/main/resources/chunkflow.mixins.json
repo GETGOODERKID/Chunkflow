@@ -1,0 +1,7 @@
+{
+ "required":true,
+ "package":"dev.chunkflow.mixin",
+ "compatibilityLevel":"JAVA_21",
+ "client":["EntityRendererMixin","BlockEntityRendererMixin","VideoOptionsScreenMixin"],
+ "injectors":{"defaultRequire":1}
+}
