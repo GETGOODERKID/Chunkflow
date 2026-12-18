@@ -1,6 +1,7 @@
 package dev.chunkflow.mixin;
 
 import dev.chunkflow.ChunkFlowConfig;
+import dev.chunkflow.ChunkFlowStats;
 import dev.chunkflow.ChunkFlowUploadController;
 import net.minecraft.client.render.chunk.ChunkBuilder;
 import org.spongepowered.asm.mixin.Final;
@@ -24,7 +25,9 @@ public abstract class ChunkUploadThrottleMixin {
 
     @Inject(method = "upload", at = @At("HEAD"), cancellable = true)
     private void chunkflow$paceChunkUploads(CallbackInfo ci) {
-        if (!ChunkFlowConfig.adaptiveChunkUploads || uploadQueue.size() <= 1) {
+        int pending = uploadQueue.size();
+        ChunkFlowStats.pendingChunkUploads(pending);
+        if (!ChunkFlowConfig.adaptiveChunkUploads || pending <= 1) {
             return;
         }
 
@@ -39,6 +42,7 @@ public abstract class ChunkUploadThrottleMixin {
             uploaded++;
         }
 
+        ChunkFlowStats.chunkUploadBatch(uploaded, uploadQueue.size(), budget);
         ci.cancel();
     }
 }
