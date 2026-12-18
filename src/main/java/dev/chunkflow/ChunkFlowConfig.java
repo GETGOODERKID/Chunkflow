@@ -8,7 +8,7 @@ import java.nio.file.Path;
 import java.util.Properties;
 public final class ChunkFlowConfig {
  private static final Path PATH=FabricLoader.getInstance().getConfigDir().resolve("chunkflow.properties");
- public static boolean entityOcclusionCulling=true,entityDistanceCulling=true,blockEntityDistanceCulling=true,particleDistanceCulling=true;
+ public static boolean entityOcclusionCulling=true,entityDistanceCulling=true,blockEntityDistanceCulling=true,particleDistanceCulling=true,adaptiveChunkUploads=true;
  public static int entityMaxDistance=128,blockEntityMaxDistance=48,particleMaxDistance=64,occlusionCheckInterval=5;
  private ChunkFlowConfig(){}
  public static void load(){
@@ -22,6 +22,7 @@ public final class ChunkFlowConfig {
     blockEntityDistanceCulling=Boolean.parseBoolean(p.getProperty("blockEntityDistanceCulling","true"));
     blockEntityMaxDistance=clamp(p.getProperty("blockEntityMaxDistance"),48,16,128);
     particleDistanceCulling=Boolean.parseBoolean(p.getProperty("particleDistanceCulling","true"));
+    adaptiveChunkUploads=Boolean.parseBoolean(p.getProperty("adaptiveChunkUploads","true"));
     particleMaxDistance=clamp(p.getProperty("particleMaxDistance"),64,16,128);
     occlusionCheckInterval=clamp(p.getProperty("occlusionCheckInterval"),5,1,20);
    }catch(IOException e){ChunkFlowClient.LOGGER.warn("Could not read ChunkFlow config",e);}
@@ -36,6 +37,7 @@ public final class ChunkFlowConfig {
   p.setProperty("blockEntityDistanceCulling",Boolean.toString(blockEntityDistanceCulling));
   p.setProperty("blockEntityMaxDistance",Integer.toString(blockEntityMaxDistance));
   p.setProperty("particleDistanceCulling",Boolean.toString(particleDistanceCulling));
+  p.setProperty("adaptiveChunkUploads",Boolean.toString(adaptiveChunkUploads));
   p.setProperty("particleMaxDistance",Integer.toString(particleMaxDistance));
   p.setProperty("occlusionCheckInterval",Integer.toString(occlusionCheckInterval));
   try{Files.createDirectories(PATH.getParent());try(Writer w=Files.newBufferedWriter(PATH)){p.store(w,"ChunkFlow client configuration");}}
