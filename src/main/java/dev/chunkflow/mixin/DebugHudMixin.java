@@ -1,6 +1,8 @@
 package dev.chunkflow.mixin;
 
 import dev.chunkflow.ChunkFlowClient;
+import dev.chunkflow.ChunkFlowCompileController;
+import dev.chunkflow.ChunkFlowCompileQueue;
 import dev.chunkflow.ChunkFlowConfig;
 import dev.chunkflow.ChunkFlowStats;
 import dev.chunkflow.ChunkFlowUploadController;
@@ -47,14 +49,22 @@ public abstract class DebugHudMixin {
     }
 
     private static String compileLine(ChunkFlowStats.Snapshot stats) {
-        if (!ChunkFlowConfig.adaptiveChunkCompilation) return "§7Chunk compilation: §fOFF";
-        return "§7Chunk compile: §f" + stats.scheduledChunkCompiles() + "/s §8| §7Queued: §f"
-                + stats.pendingChunkCompiles() + " §8| §7Budget: §f" + stats.compileBudget() + "/tick";
+        if (!ChunkFlowConfig.adaptiveChunkCompilation) return "§7Chunk compile scheduler: §fOFF";
+        if (!ChunkFlowCompileController.isActive()) {
+            return "§7Chunk compile scheduler: §eWAITING (singleplayer only)";
+        }
+        return "§7Compile: §aACTIVE §8| §7CF queue: §f" + ChunkFlowCompileQueue.size()
+                + " §8| §7Vanilla queue: §f" + stats.vanillaCompileQueue();
     }
 
     private static String uploadLine(ChunkFlowStats.Snapshot stats) {
         if (!ChunkFlowConfig.adaptiveChunkUploads) return "§7Chunk upload pacing: §fOFF";
-        return "§7Chunk uploads: §f" + stats.uploadedChunkTasks() + "/s §8| §7Queued: §f"
-                + stats.pendingChunkUploads() + " §8| §7Budget: §f" + ChunkFlowUploadController.getUploadsPerFrame() + "/frame";
+        return "§7Compile dispatch: §f" + stats.scheduledChunkCompiles() + "/s"
+                + " §8| §7Budget: §f" + ChunkFlowCompileController.getBudgetPerTick() + "/tick"
+                + " §8| §7Frame: §f" + String.format(java.util.Locale.ROOT, "%.1f", stats.compileFrameMs()) + "ms"
+                + " §8| §7Move: §f" + String.format(java.util.Locale.ROOT, "%.1f", ChunkFlowCompileController.getCameraSpeedBlocksPerSecond()) + "b/s"
+                + " §8| §7Uploads: §f" + stats.uploadedChunkTasks() + "/s"
+                + " §8| §7Pending: §f" + stats.pendingChunkUploads()
+                + " §8| §7Cap: §f" + ChunkFlowUploadController.getUploadsPerFrame() + "/frame";
     }
 }
