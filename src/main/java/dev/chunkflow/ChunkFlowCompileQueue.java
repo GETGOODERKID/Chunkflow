@@ -128,6 +128,13 @@ public final class ChunkFlowCompileQueue {
 
     private static synchronized void requeue(Entry entry) {
         if (entry.cancelled) return;
+        Entry newer = BY_SECTION.get(entry.key);
+        if (newer != null && newer != entry) {
+            entry.cancelled = true;
+            entry.task.cancel();
+            ChunkFlowStats.compileTaskReplaced();
+            return;
+        }
         QUEUE.add(entry);
         BY_SECTION.put(entry.key, entry);
         ChunkFlowStats.pendingChunkCompiles(QUEUE.size());
