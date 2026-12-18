@@ -33,16 +33,16 @@ public final class ChunkFlowCompileQueue {
     }
 
     public static synchronized boolean enqueue(ChunkBuilder builder, ChunkBuilder.BuiltChunk.Task task) {
-        if (QUEUE.size() >= MAX_QUEUE_SIZE) return false;
-
         BlockPos origin = task.getOrigin();
         long sectionKey = origin.asLong();
         Key key = new Key(sectionKey, task.getClass());
         Entry previous = BY_SECTION.remove(key);
         if (previous != null) {
+            QUEUE.remove(previous);
             previous.cancelled = true;
             previous.task.cancel();
         }
+        if (QUEUE.size() >= MAX_QUEUE_SIZE) return false;
 
         double distanceSq = distanceSquared(origin);
         Entry entry = new Entry(builder, task, distanceSq, sequence++, key);
@@ -139,7 +139,7 @@ public final class ChunkFlowCompileQueue {
 
     private static double distanceSquared(BlockPos origin) {
         MinecraftClient client = MinecraftClient.getInstance();
-        Vec3d camera = client.gameRenderer.getCamera().getPos();
+        Vec3d camera = client.gameRenderer.getCamera().getCameraPos();
         double dx = origin.getX() + 8.0 - camera.x;
         double dy = origin.getY() + 8.0 - camera.y;
         double dz = origin.getZ() + 8.0 - camera.z;
