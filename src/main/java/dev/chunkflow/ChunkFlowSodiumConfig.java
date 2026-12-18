@@ -126,6 +126,6 @@ public final class ChunkFlowSodiumConfig implements ConfigEntryPoint {
                                                 () -> ChunkFlowConfig.particleMaxDistance)
                                         .setRange(16, 128, 16)
                                         .setValueFormatter(value -> Text.literal(value + " blocks"))
-                                        .setDefaultValue(64)));
+                                        .setDefaultValue(64))));
     }
 }
