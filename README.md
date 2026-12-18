@@ -1,10 +1,10 @@
 # ChunkFlow
 
-**A lightweight Fabric optimization project for Minecraft 1.21.11.**
+**A lightweight Fabric optimization mod for Minecraft 1.21.11.**
 
-ChunkFlow is being developed around one goal: reduce unnecessary rendering and client workload without changing gameplay.
+ChunkFlow is being developed to reduce unnecessary client workload while keeping gameplay behavior intact and features independently configurable.
 
-## Project targets
+## Compatibility
 
 - Minecraft Java Edition **1.21.11**
 - Fabric Loader
@@ -12,6 +12,14 @@ ChunkFlow is being developed around one goal: reduce unnecessary rendering and c
 - Fabric API
 - Sodium is **optional** and detected at runtime.
 - C2ME is not integrated with or required by ChunkFlow.
+
+## Implemented
+
+### Reduced Particles toggle
+
+Press **P** (rebindable in Options → Controls → Key Binds → ChunkFlow) to switch Minecraft's particle setting to **Minimal**. Press it again to restore the particle setting you had before enabling the feature.
+
+This uses Minecraft's existing particle option and does not add a Sodium or C2ME dependency.
 
 ## Planned systems
 
@@ -23,25 +31,25 @@ ChunkFlow is being developed around one goal: reduce unnecessary rendering and c
 - Sound workload improvements
 - Renderer compatibility checks
 
-These are development goals, not claims that every feature is already implemented. The initial commit establishes the mod project, configuration foundation, and optional Sodium detection.
+These are development goals, not claims that they are already implemented. Each feature will be added and tested incrementally.
 
 ## Build
 
-Install JDK 21 and Gradle 9.2.1 or newer, then run:
+Install JDK 21 and Gradle, then run:
 
 ```sh
 gradle build
 ```
 
-The remapped mod JAR will be created in `build/libs/`.
+The distributable remapped JAR is created in `build/libs/`.
 
 ## Dependencies
 
-Fabric Loader and Fabric API are required. Sodium and Mod Menu are optional suggestions only. ChunkFlow does not depend on C2ME.
+Fabric Loader and Fabric API are required. Sodium is an optional detected mod. C2ME is neither required nor integrated.
 
 ## Status
 
-Early development. Not yet a performance release; rendering and workload features will be added and tested incrementally.
+Early development. The reduced-particles toggle is the first implemented feature; renderer and chunk systems are still in progress.
 
 ## License
 
